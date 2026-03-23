@@ -1,0 +1,231 @@
+#include <iostream>
+#include <fstream>
+#include <cstdlib>
+#include <ctime>
+#include <vector>
+#include <algorithm>
+
+class DoublyLinkedList {
+private:
+    class Node {
+    public:
+        int data;
+        Node* prev;
+        Node* next;
+        Node(int val) : data(val), prev(nullptr), next(nullptr) {}
+    };
+
+    Node* head;
+    Node* tail;
+
+public:
+    DoublyLinkedList() : head(nullptr), tail(nullptr) {}
+
+    DoublyLinkedList(const DoublyLinkedList& other) : head(nullptr), tail(nullptr) {
+        Node* current = other.head;
+        while (current) {
+            append(current->data);
+            current = current->next;
+        }
+    }
+
+    ~DoublyLinkedList() {
+        clear();
+    }
+
+    void clear() {
+        Node* current = head;
+        while (current) {
+            Node* next = current->next;
+            delete current;
+            current = next;
+        }
+        head = tail = nullptr;
+    }
+
+    void append(int val) {
+        Node* newNode = new Node(val);
+
+        if (!head) {
+            head = tail = newNode;
+        }
+        else {
+            tail->next = newNode;
+            newNode->prev = tail;
+            tail = newNode;
+        }
+    }
+
+    void inputFromKeyboard() {
+        clear();
+        int n;
+        std::cout << "Введите количество элементов: ";
+        std::cin >> n;
+
+        std::cout << "Введите " << n << " различных целых чисел: ";
+        for (int i = 0; i < n; ++i) {
+            int val;
+            std::cin >> val;
+            append(val);
+        }
+    }
+
+    void inputRandom(int n, int minVal = 1, int maxVal = 100) {
+        clear();
+        std::srand(static_cast<unsigned>(std::time(nullptr)));
+
+        for (int i = 0; i < n; ++i) {
+            int val = std::rand() % 100;
+            append(val);
+        }
+    }
+
+    bool inputFromFile(const std::string& filename) {
+        clear();
+        std::ifstream file(filename);
+        if (!file.is_open()) {
+            std::cerr << "Ошибка" << filename << std::endl;
+            return false;
+        }
+
+        int n;
+        file >> n;
+
+        for (int i = 0; i < n; ++i) {
+            int val;
+            file >> val;
+            append(val);
+        }
+
+        file.close();
+        return true;
+    }
+
+    void printBetweenMinAndMax() const {
+        if (!head) {
+            std::cout << "Список пуст" << std::endl;
+            return;
+        }
+
+        Node* minNode = head;
+        Node* maxNode = head;
+        Node* current = head;
+
+        while (current) {
+            if (current->data < minNode->data) {
+                minNode = current;
+            }
+            if (current->data > maxNode->data) {
+                maxNode = current;
+            }
+            current = current->next;
+        }
+
+        std::cout << "Наименьший элемент: " << minNode->data << std::endl;
+        std::cout << "Наибольший элемент: " << maxNode->data << std::endl;
+
+        if (minNode == maxNode) {
+            std::cout << "Между элементами нет других элементов" << std::endl;
+            return;
+        }
+
+        std::vector<int> between;
+
+        current = minNode->next;
+        bool found = false;
+        while (current) {
+            if (current == maxNode) {
+                found = true;
+                break;
+            }
+            current = current->next;
+        }
+
+        if (found) {
+            current = minNode->next;
+            while (current && current != maxNode) {
+                between.push_back(current->data);
+                current = current->next;
+            }
+        }
+        else {
+            current = maxNode->next;
+            while (current && current != minNode) {
+                between.push_back(current->data);
+                current = current->next;
+            }
+        }
+
+        std::cout << "Элементы между наименьшим и наибольшим: ";
+        for (int val : between) {
+            std::cout << val << " ";
+        }
+        std::cout << std::endl;
+    }
+
+    void print() const {
+        Node* current = head;
+        while (current) {
+            std::cout << current->data << " ";
+            current = current->next;
+        }
+        std::cout << std::endl;
+    }
+
+    int getSize() const {
+        int count = 0;
+        Node* current = head;
+        while (current) {
+            count++;
+            current = current->next;
+        }
+        return count;
+    }
+};
+
+void showMenu() {
+    std::cout << "\nВыберите способ ввода данных:" << std::endl;
+    std::cout << "1. Ввод с клавиатуры" << std::endl;
+    std::cout << "2. Случайные числа" << std::endl;
+    std::cout << "3. Загрузка из файла" << std::endl;
+    std::cout << "Ваш выбор: ";
+}
+
+int main() {
+    setlocale(LC_ALL,"rus");
+    DoublyLinkedList list;
+    int choice;
+
+    showMenu();
+    std::cin >> choice;
+
+    switch (choice) {
+    case 1:
+        list.inputFromKeyboard();
+        break;
+    case 2: {
+        int n, minVal, maxVal;
+        std::cout << "Введите количество элементов: ";
+        std::cin >> n;
+        list.inputRandom(n);
+        break;
+    }
+    case 3: {
+        std::string filename;
+        std::cout << "Введите имя файла: ";
+        std::cin >> filename;
+        if (!list.inputFromFile(filename)) {
+            return 1;
+        }
+        break;
+    }
+    default:
+        std::cout << "Неверный выбор" << std::endl;
+        return 1;
+    }
+
+    std::cout << "Список: ";
+    list.print();
+
+    list.printBetweenMinAndMax();
+}
